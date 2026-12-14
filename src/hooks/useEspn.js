@@ -187,6 +187,9 @@ export function prefetchAll({ season } = {}) {
   warm(championsKey(season), () => fetchChampions({ season }))
 
   warm(POLL_KEY, () => fetchPoll(), SESSION)
+  // The Stan Lee Award poll, for the same reason: its bubble sits on the
+  // comic page, so it should open on the ballot, not on a wait.
+  warm(AWARD_POLL_KEY, () => fetchAwardPoll(), SESSION)
 
   whenIdle(() => {
     warm(recordsKey(season), () => fetchRecords({ season }))
