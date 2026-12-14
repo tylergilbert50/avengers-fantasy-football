@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  fetchAwardPoll,
   fetchChampions,
   fetchDraft,
   fetchHistory,
@@ -128,6 +129,7 @@ const tradesKey = (season) => `trades:${season ?? 'current'}`
 const waiversKey = (season) => `waivers:${season ?? 'current'}`
 const matchupsKey = (season, week) => `matchups:${season ?? 'current'}:${week ?? 'all'}`
 const POLL_KEY = 'poll'
+const AWARD_POLL_KEY = 'stan-lee-poll'
 
 /**
  * Fetches a payload nobody has asked for yet and files it, so the page that
@@ -257,4 +259,12 @@ export function useTrades({ season } = {}) {
  */
 export function usePoll() {
   return useResource((signal) => fetchPoll({ signal }), [], POLL_KEY, SESSION)
+}
+
+/**
+ * The Stan Lee Award poll. Same lease as the managers' poll — in memory, never
+ * on disk — since it knows whether this browser has voted.
+ */
+export function useAwardPoll() {
+  return useResource((signal) => fetchAwardPoll({ signal }), [], AWARD_POLL_KEY, SESSION)
 }

@@ -369,3 +369,27 @@ test('the fallback table is ranked on points, not on the alphabet', async () => 
   assert.deepEqual(result.rows.map((row) => row.points), [6, 4, 2])
   assert.equal(result.rows[0].firstPlaceVotes, 2)
 })
+
+// ---------- the Stan Lee Award poll ----------
+
+import { AWARD_WEEK, awardPollOpen, validateAwardChoice } from '../src/lib/poll/award.js'
+
+test('the award poll is filed below every week the managers’ poll reads', () => {
+  assert.ok(AWARD_WEEK < PRESEASON_WEEK)
+})
+
+test('an award vote has to name one manager in the league', () => {
+  const managers = [{ id: 'a' }, { id: 'b' }]
+  assert.equal(validateAwardChoice('a', managers).ok, true)
+  assert.equal(validateAwardChoice('z', managers).ok, false)
+  assert.equal(validateAwardChoice('', managers).ok, false)
+  assert.equal(validateAwardChoice(['a'], managers).ok, false)
+  assert.equal(validateAwardChoice(undefined, managers).ok, false)
+})
+
+test('the award poll is open until it is switched off', () => {
+  assert.equal(awardPollOpen({}), true)
+  assert.equal(awardPollOpen({ STAN_LEE_POLL_CLOSED: '' }), true)
+  assert.equal(awardPollOpen({ STAN_LEE_POLL_CLOSED: '1' }), false)
+  assert.equal(awardPollOpen({ STAN_LEE_POLL_CLOSED: 'true' }), false)
+})

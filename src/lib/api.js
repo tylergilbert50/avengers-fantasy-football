@@ -103,3 +103,31 @@ export async function submitBallot({ ballot, signal } = {}) {
   }
   return payload
 }
+
+/** The Stan Lee Award poll: the ballot, or your own pick. Never the result. */
+export function fetchAwardPoll({ signal } = {}) {
+  return getJson('/api/stan-lee', { signal })
+}
+
+/** Casts a Stan Lee Award vote — one manager id. */
+export async function submitAwardVote({ choice, signal } = {}) {
+  const response = await fetch('/api/stan-lee/vote', {
+    method: 'POST',
+    signal,
+    headers: { accept: 'application/json', 'content-type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify({ choice }),
+  })
+
+  let payload = null
+  try {
+    payload = await response.json()
+  } catch {
+    throw new Error(`Bad response from the award poll (HTTP ${response.status}).`)
+  }
+
+  if (!response.ok) {
+    throw new Error(payload?.message ?? `Your vote wasn’t accepted (HTTP ${response.status}).`)
+  }
+  return payload
+}

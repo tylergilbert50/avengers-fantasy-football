@@ -217,3 +217,29 @@ the scoring. No network and no database, so it runs in CI.
 
 The parts that need a database were checked against a stand-in PostgREST server
 rather than mocks — worth repeating if the store changes.
+
+## The Stan Lee Award poll
+
+A second, separate poll, opened from the burst bubble in the top-right corner of
+the comic page (`#/stan-lee-poll`). Each manager picks **one** manager, once a
+season, and it is a **secret ballot**: the API (`/api/stan-lee`) never returns a
+tally. A voter sees the ballot, then their own pick back, plus how many votes
+have been cast — nothing else.
+
+| | |
+| --- | --- |
+| **Stored in** | `poll_votes`, under `week = 0` — the weekly poll only reads week 1 and up, so no new table is needed |
+| **One vote** | Per browser per season, via the same voter cookie and IP check as the weekly poll |
+| **Open** | Always, until `STAN_LEE_POLL_CLOSED=1` is set |
+
+**Counting the votes** happens in the Supabase SQL editor, not on the site:
+
+```sql
+select ballot->>0 as manager_id, count(*) as votes
+from poll_votes
+where season = 2026 and week = 0
+group by 1
+order by 2 desc;
+```
+
+`manager_id` is the ESPN SWID the ballot lists managers by.

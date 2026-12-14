@@ -310,6 +310,116 @@
   }
 }
 
+/* ---------- the Stan Lee burst ----------
+   A comic balloon that opens the Stan Lee Award poll. It sits kitty-corner
+   across the page's top-right corner — centred on the corner itself, tilted
+   along the diagonal — so half of it is on the comic and half hangs off into
+   the dark around it. It is a child of .book (not the clipped sheet) and sits
+   above every panel, which lift to z-index 1. */
+
+.burst {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 3;
+  width: 40%;
+  /* Centred on the corner. The separate translate property keeps this out of
+     the transform the pop animation drives. */
+  translate: 50% -50%;
+  aspect-ratio: 240 / 150;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  transform: scale(0) rotate(10deg);
+  transform-origin: 50% 50%;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  /* The box itself takes no pointer: only the balloon's own outline does (see
+     .burst-hit), so the square corners don't swallow taps meant for the
+     Managers panel underneath. */
+  pointer-events: none;
+}
+
+.burst.is-live {
+  animation:
+    burst-pop 520ms cubic-bezier(0.2, 1.6, 0.45, 1) 120ms both,
+    burst-throb 2.6s ease-in-out 1.2s infinite;
+}
+
+.burst-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  transition: transform 160ms ease-out;
+}
+
+.burst:not([inert]) .burst-hit {
+  pointer-events: all;
+}
+
+.burst-text {
+  pointer-events: none;
+  fill: #0b0b0b;
+  font-family: "Bangers", Impact, Haettenschweiler, "Franklin Gothic Heavy", "Arial Black", sans-serif;
+  letter-spacing: 0.04em;
+  paint-order: stroke;
+  stroke: #fffdf6;
+  stroke-width: 3px;
+}
+
+.burst-text-big {
+  font-size: 27px;
+  fill: #d81f26;
+}
+
+.burst-text-small {
+  font-size: 20px;
+}
+
+.burst.is-pressed .burst-art,
+.burst:focus-visible .burst-art {
+  transform: scale(1.08) rotate(3deg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .burst:hover .burst-art {
+    transform: scale(1.08) rotate(3deg);
+  }
+}
+
+.burst:focus-visible {
+  outline: none;
+}
+
+.burst:focus-visible .burst-art {
+  filter: drop-shadow(0 0 4px #1b7fd4) drop-shadow(0 0 2px #1b7fd4);
+}
+
+@keyframes burst-pop {
+  from { transform: scale(0) rotate(10deg); }
+  to { transform: scale(1) rotate(32deg); }
+}
+
+@keyframes burst-throb {
+  0%, 100% { transform: scale(1) rotate(32deg); }
+  50% { transform: scale(1.045) rotate(34deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .burst,
+  .burst.is-live {
+    animation: none;
+    transform: rotate(32deg);
+  }
+
+  .burst-art {
+    transition: none;
+  }
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -333,6 +443,14 @@
   /* Trimmed from 80vw/84svh to lift the cover's bottom edge clear of the hint.
      The book stays centred in the stage either way, which is what the curl
      shader assumes — it is handed the book's size, never its position. */
+  /* The book is width-constrained here, so the margin beside it is narrow.
+     The burst sits a little more on the comic than off it, which leaves room
+     for it to be bigger. */
+  .burst {
+    width: 38%;
+    translate: 34% -50%;
+  }
+
   .book {
     height: min(80vh, calc(76vw * 1.5105));
     height: min(80svh, calc(76vw * 1.5105));

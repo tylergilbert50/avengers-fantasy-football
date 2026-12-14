@@ -1,0 +1,407 @@
+/* The Stan Lee Award finale. Full screen and over everything: the page
+   underneath fades away into the same night that sits behind the comic's
+   cover (.stage in App.css), and the rest is staged by the stage class on
+   .fn-root — is-dark → is-build → is-title → is-finalists. */
+
+.fn-root {
+  --gold: #ffcb2b;
+  --gold-hi: #fff1b8;
+  --ink: #0b0b0b;
+  --display: "Bangers", Impact, Haettenschweiler, "Franklin Gothic Heavy", "Arial Black", sans-serif;
+
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 40%, #241d2e 0%, #14101b 55%, #0a080f 100%);
+  color: #fff;
+  animation: fn-fade-in 2000ms ease-in-out both;
+  user-select: none;
+}
+
+@keyframes fn-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ---------- atmosphere ---------- */
+
+/* God rays: a slow-turning fan of light behind the statue. */
+.fn-rays {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 260vmax;
+  height: 260vmax;
+  translate: -50% -50%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 196, 90, 0.11) 0deg 4deg,
+    transparent 4deg 13deg
+  );
+  mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.5) 16%, transparent 34%);
+  -webkit-mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.5) 16%, transparent 34%);
+  opacity: 0;
+  scale: 0.6;
+  transition: opacity 2400ms ease, scale 4000ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: fn-spin 90s linear infinite;
+}
+
+.fn-root:not(.is-dark) .fn-rays {
+  opacity: 1;
+  scale: 1;
+}
+
+@keyframes fn-spin {
+  to { rotate: 360deg; }
+}
+
+/* The warm bloom behind the statue, which swells when it's finished. */
+.fn-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(80vmin, 760px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 170, 60, 0.35) 0%, rgba(255, 120, 30, 0.12) 40%, transparent 70%);
+  opacity: 0;
+  transition: opacity 3000ms ease;
+}
+
+.fn-root:not(.is-dark) .fn-glow {
+  opacity: 0.6;
+}
+
+.fn-root.is-title .fn-glow,
+.fn-root.is-finalists .fn-glow {
+  opacity: 1;
+  animation: fn-breathe 4s ease-in-out infinite;
+}
+
+@keyframes fn-breathe {
+  0%, 100% { scale: 1; }
+  50% { scale: 1.08; }
+}
+
+/* The pool of light the statue stands in. */
+.fn-floor {
+  position: absolute;
+  left: 50%;
+  top: 80%;
+  width: min(70vmin, 640px);
+  height: min(12vmin, 110px);
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 190, 90, 0.4), rgba(255, 150, 50, 0.1) 60%, transparent);
+  opacity: 0;
+  transition: opacity 3000ms ease 1000ms;
+}
+
+.fn-root:not(.is-dark) .fn-floor {
+  opacity: 1;
+}
+
+/* ---------- the statue ---------- */
+
+.fn-gl,
+.fn-fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.fn-gl {
+  cursor: grab;
+  touch-action: none;
+}
+
+.fn-gl:active {
+  cursor: grabbing;
+}
+
+.fn-fx {
+  pointer-events: none;
+}
+
+/* Without WebGL2, the award's line art stands in, glowing. */
+.fn-fallback {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(42vmin, 340px);
+  translate: -50% -45%;
+  filter: drop-shadow(0 0 18px rgba(255, 190, 90, 0.8));
+  animation: fn-rise 2200ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes fn-rise {
+  from { opacity: 0; transform: translateY(30px) scale(0.9); }
+  to { opacity: 1; transform: none; }
+}
+
+/* The white-out as the title lands. */
+.fn-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, #fff 0%, rgba(255, 230, 170, 0.7) 30%, transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fn-root.is-title .fn-flash {
+  animation: fn-flash 1200ms ease-out both;
+}
+
+@keyframes fn-flash {
+  0% { opacity: 0; }
+  12% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+
+/* ---------- title ---------- */
+
+.fn-title {
+  position: absolute;
+  top: clamp(1rem, 5vh, 3rem);
+  left: 0;
+  right: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  font-family: var(--display);
+  font-weight: 400;
+  line-height: 0.95;
+  text-align: center;
+  pointer-events: none;
+}
+
+.fn-season {
+  color: var(--gold-hi);
+  font-size: clamp(1rem, 2.4vw, 1.6rem);
+  letter-spacing: 0.6em;
+  text-indent: 0.6em;
+  opacity: 0;
+  transition: opacity 1200ms ease 600ms, letter-spacing 1800ms ease 600ms;
+}
+
+.fn-root.is-title .fn-season,
+.fn-root.is-finalists .fn-season {
+  opacity: 0.85;
+  letter-spacing: 0.3em;
+}
+
+.fn-name {
+  display: block;
+  font-size: clamp(2.4rem, 8.5vw, 6.5rem);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+/* Each letter slams down out of the screen, one after the other, in gold. */
+.fn-letter {
+  display: inline-block;
+  background: linear-gradient(180deg, #fff6cf 0%, #ffd34d 38%, #f0a000 62%, #ffe48a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 0 #5a3000) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.6));
+  opacity: 0;
+  transform: translateY(-0.4em) scale(2.6);
+}
+
+.fn-root.is-title .fn-letter,
+.fn-root.is-finalists .fn-letter {
+  animation: fn-slam 520ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  animation-delay: calc(var(--i) * 55ms);
+}
+
+@keyframes fn-slam {
+  from { opacity: 0; transform: translateY(-0.4em) scale(2.6); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- finalists ---------- */
+
+.fn-finalists {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.fn-finalist {
+  position: absolute;
+  top: 46%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  margin: 0;
+  width: clamp(8rem, 17vw, 14rem);
+  opacity: 0;
+  transition:
+    opacity 900ms ease,
+    transform 1100ms cubic-bezier(0.2, 1.2, 0.3, 1);
+}
+
+.fn-finalist.is-left {
+  left: 8vw;
+  transform: translateX(-60px) scale(0.85);
+}
+
+.fn-finalist.is-right {
+  right: 8vw;
+  transform: translateX(60px) scale(0.85);
+  transition-delay: 350ms;
+}
+
+.fn-root.is-finalists .fn-finalist {
+  opacity: 1;
+  transform: none;
+}
+
+.fn-halo {
+  position: absolute;
+  top: 0;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, #ffcb2b, #fff3c0, #f0a000, #ffcb2b, #fff3c0, #f0a000, #ffcb2b);
+  filter: blur(10px);
+  opacity: 0.75;
+  scale: 1.12;
+  animation: fn-spin 6s linear infinite;
+}
+
+.fn-face {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 5px solid var(--ink);
+  border-radius: 50%;
+  background: #000;
+  box-shadow: 0 0 0 5px var(--gold), 0 18px 40px rgba(0, 0, 0, 0.6);
+  object-fit: cover;
+}
+
+.fn-plate {
+  position: relative;
+  padding: 0.35rem 1.3rem;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: clamp(1.1rem, 2vw, 1.5rem);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.fn-caption {
+  position: absolute;
+  bottom: clamp(1.5rem, 6vh, 3.5rem);
+  left: 0;
+  right: 0;
+  margin: 0;
+  color: var(--gold-hi);
+  font-family: var(--display);
+  font-size: clamp(1.2rem, 3vw, 2rem);
+  letter-spacing: 0.14em;
+  text-align: center;
+  text-transform: uppercase;
+  text-shadow: 0 0 18px rgba(255, 180, 60, 0.7);
+  opacity: 0;
+  transition: opacity 1400ms ease 1300ms;
+  pointer-events: none;
+}
+
+.fn-root.is-finalists .fn-caption {
+  opacity: 1;
+}
+
+/* Quiet, in the corner — this is a show, not a page. */
+.fn-replay {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.3);
+  color: rgba(255, 255, 255, 0.6);
+  font: 600 0.75rem/1 system-ui, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 600ms ease 2500ms, color 150ms ease;
+}
+
+.fn-root.is-finalists .fn-replay {
+  opacity: 1;
+}
+
+.fn-replay:hover,
+.fn-replay:focus-visible {
+  color: #fff;
+}
+
+/* ---------- phones: finalists step in under the statue ---------- */
+
+@media (max-aspect-ratio: 1/1) {
+  .fn-finalist {
+    top: auto;
+    bottom: 10vh;
+    width: clamp(6rem, 26vw, 9rem);
+  }
+
+  .fn-finalist.is-left {
+    left: 8vw;
+  }
+
+  .fn-finalist.is-right {
+    right: 8vw;
+  }
+
+  .fn-floor {
+    top: 64%;
+  }
+
+  .fn-caption {
+    bottom: 3.5vh;
+    font-size: 1.05rem;
+  }
+
+  .fn-replay {
+    top: 1rem;
+    bottom: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fn-root,
+  .fn-rays,
+  .fn-halo,
+  .fn-glow,
+  .fn-fallback,
+  .fn-root.is-title .fn-letter,
+  .fn-root.is-finalists .fn-letter,
+  .fn-root.is-title .fn-flash {
+    animation: none;
+  }
+
+  .fn-letter {
+    transform: none;
+  }
+
+  .fn-root.is-title .fn-letter,
+  .fn-root.is-finalists .fn-letter {
+    opacity: 1;
+  }
+}
