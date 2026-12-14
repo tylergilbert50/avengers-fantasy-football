@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { createTrophyScene, loadTrophy } from '../lib/trophyScene.js'
-import { portraitFor } from '../lib/portraits.js'
+import { createTrophyScene, loadTrophy, TROPHY_BUILD_MS } from '../lib/trophyScene.js'
 import stanLeeArt from '../assets/awards/stan-lee.webp'
 import './StanLeeFinale.css'
 
@@ -15,15 +14,19 @@ function firstName(name) {
 /**
  * The finale: the site goes dark — the same night behind the comic's cover —
  * and the trophy builds itself out of molten gold, then the title slams in
- * and the two finalists step up either side of it.
+ * and the winner is congratulated by name.
  *
  * Stages, each one a class on the root so the CSS can choreograph:
  *   'dark'     the fade to black is under way
  *   'build'    rays up, the statue materialising
  *   'title'    the statue is whole; the title lands with a flash
- *   'finalists' the two left standing step in
+ *   'finalists' the congratulations fades in
  */
-export default function StanLeeFinale({ season, finalists, onReplay }) {
+/**
+ * @param {{ season?: number, winner?: string, onBuild?: (seconds: number) => void }} props
+ *   `onBuild` is called as the statue starts forming, with how long it takes.
+ */
+export default function StanLeeFinale({ season, winner, onBuild }) {
   const glRef = useRef(null)
   const fxRef = useRef(null)
   const [stage, setStage] = useState('dark')
@@ -45,14 +48,17 @@ export default function StanLeeFinale({ season, finalists, onReplay }) {
       if (cancelled) return
 
       try {
-        scene = mesh && createTrophyScene(glRef.current, fxRef.current, mesh)
+        scene = mesh && createTrophyScene(glRef.current, fxRef.current, mesh, { plaqueName: winner })
       } catch {
         scene = null
       }
       if (!scene) setFallback(true)
 
       setStage('build')
-      if (scene && !reduced) await scene.play()
+      if (scene && !reduced) {
+        onBuild?.(TROPHY_BUILD_MS / 1000)
+        await scene.play()
+      }
       else {
         scene?.showNow()
         await wait(reduced ? 200 : 1600)
@@ -68,7 +74,7 @@ export default function StanLeeFinale({ season, finalists, onReplay }) {
       cancelled = true
       scene?.destroy()
     }
-  }, [])
+  }, [winner, onBuild])
 
   return (
     <div className={`fn-root is-${stage}`} role="dialog" aria-modal="true" aria-label="Stan Lee Award">
@@ -98,31 +104,7 @@ export default function StanLeeFinale({ season, finalists, onReplay }) {
         </span>
       </h2>
 
-      <div className="fn-finalists">
-        {finalists.map((manager, index) => {
-          const portrait = portraitFor(manager.name)
-          return (
-            <figure
-              key={manager.id}
-              className={`fn-finalist ${index === 0 ? 'is-left' : 'is-right'}`}
-            >
-              <div className="fn-halo" aria-hidden="true" />
-              {portrait ? (
-                <img className="fn-face" src={portrait} alt="" />
-              ) : (
-                <span className="fn-face" aria-hidden="true" />
-              )}
-              <figcaption className="fn-plate">{firstName(manager.name)}</figcaption>
-            </figure>
-          )
-        })}
-      </div>
-
-      <p className="fn-caption">One of them takes it home.</p>
-
-      <button type="button" className="fn-replay" onClick={onReplay}>
-        Replay
-      </button>
+      <p className="fn-caption">Congratulations, {firstName(winner)}!</p>
     </div>
   )
 }

@@ -13,6 +13,10 @@
  *   glows molten — the snap, played backwards. Sparks are thrown off the line
  *   on a 2D canvas laid over the top.
  * - **A shine** that sweeps across the gold every few seconds.
+ * - **The plaque** on the front of the base. The model's own raised lettering
+ *   ("EXCELSIOR / 1922-2018") is pressed flat as the mesh unpacks, and the
+ *   winner's name is drawn there instead: a text texture the shader reads as
+ *   a bump map, so it stands proud of the plaque the way the original did.
  *
  * Binary layout (little-endian), written by the build script:
  *   'SLT1' | u32 partCount | f32 min[3] | f32 size[3]
@@ -24,6 +28,18 @@
 import trophyUrl from '../assets/stan-lee-trophy.bin?url'
 
 let meshPromise = null
+
+/**
+ * The plaque's face, in the model file's own units: z = A + B·y + C·x. Fitted
+ * to the flat of the plaque around the lettering (it leans back slightly).
+ */
+const PLAQUE_PLANE = { a: 86.127, b: -0.2675, c: -0.0661 }
+/** The box the original lettering sits in, model units. */
+const PLAQUE_LETTERS = { x0: 30.5, x1: 62.5, y0: -32.4, y1: -21.1 }
+/** The area the new name is laid out in: the plaque inside its frame. */
+const PLAQUE_TEXT = { x0: 29.5, x1: 63.5, y0: -33.2, y1: -20.2 }
+
+const plaqueZ = (x, y) => PLAQUE_PLANE.a + PLAQUE_PLANE.b * y + PLAQUE_PLANE.c * x
 
 /** Fetches and unpacks the mesh once; every caller shares the same promise. */
 export function loadTrophy() {
@@ -81,16 +97,23 @@ function unpack(buffer) {
   const group = new Float32Array(vertexTotal)
   const index = new Uint32Array(indexTotal)
 
+  // Model units -> the normalised space the renderer works in.
+  const toLocal = (world, a) => (a === 1 ? world - min[1] : world - (min[a] + size[a] / 2)) * scale
+
   let vBase = 0
   let iBase = 0
   for (const part of parts) {
     for (let v = 0; v < part.vertexCount; v++) {
-      for (let a = 0; a < 3; a++) {
-        const world = min[a] + (part.positions[v * 3 + a] / 65535) * size[a]
-        const centred =
-          a === 1 ? world - min[1] : world - (min[a] + size[a] / 2)
-        position[(vBase + v) * 3 + a] = centred * scale
+      const world = [0, 1, 2].map((a) => min[a] + (part.positions[v * 3 + a] / 65535) * size[a])
+      // Press the base's old plaque lettering down into the plaque's face.
+      if (part.group === 1) {
+        const [x, y, z] = world
+        const proud = z - plaqueZ(x, y)
+        const inBox =
+          x > PLAQUE_LETTERS.x0 && x < PLAQUE_LETTERS.x1 && y > PLAQUE_LETTERS.y0 && y < PLAQUE_LETTERS.y1
+        if (inBox && proud > 0.1 && proud < 2) world[2] = plaqueZ(x, y)
       }
+      for (let a = 0; a < 3; a++) position[(vBase + v) * 3 + a] = toLocal(world[a], a)
       group[vBase + v] = part.group
     }
     for (let i = 0; i < part.indexCount; i++) index[iBase + i] = part.indices[i] + vBase
@@ -140,7 +163,63 @@ function unpack(buffer) {
     if (z > bin.maxZ) bin.maxZ = z
   }
 
-  return { position, normal, group, index, profile }
+  // Where the name goes, in normalised space: the text box, and the plaque's
+  // plane rewritten as z = a + b·y + c·x in the same space.
+  const { a: pa, b: pb, c: pc } = PLAQUE_PLANE
+  const plaque = {
+    box: [
+      toLocal(PLAQUE_TEXT.x0, 0),
+      toLocal(PLAQUE_TEXT.y0, 1),
+      toLocal(PLAQUE_TEXT.x1, 0),
+      toLocal(PLAQUE_TEXT.y1, 1),
+    ],
+    plane: [
+      scale * (pa - (min[2] + size[2] / 2) + pb * min[1] + pc * (min[0] + size[0] / 2)),
+      pb,
+      pc,
+    ],
+    aspect: (PLAQUE_TEXT.x1 - PLAQUE_TEXT.x0) / (PLAQUE_TEXT.y1 - PLAQUE_TEXT.y0),
+  }
+
+  return { position, normal, group, index, profile, plaque }
+}
+
+/**
+ * The name for the plaque as a soft-edged white-on-black mask: the shader
+ * reads its slope as the letters' bevel. Up to two lines, set as large as
+ * they'll go.
+ */
+function plaqueTexture(name, aspect) {
+  const height = 512
+  const width = Math.round(height * aspect)
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  ctx.fillStyle = '#000'
+  ctx.fillRect(0, 0, width, height)
+
+  const words = String(name ?? '').trim().toUpperCase().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return canvas
+  const lines = words.length === 1 ? words : [words[0], words.slice(1).join(' ')]
+  const family = '"Arial Black", "Helvetica Neue", Arial, sans-serif'
+
+  // Largest size where every line fits the width, capped by the height.
+  const lineGap = 1.18
+  let fontSize = (height * 0.74) / (lines.length * lineGap)
+  ctx.font = `900 ${fontSize}px ${family}`
+  const widest = Math.max(...lines.map((line) => ctx.measureText(line).width))
+  fontSize = Math.min(fontSize, (fontSize * width * 0.86) / widest)
+
+  ctx.font = `900 ${fontSize}px ${family}`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = '#fff'
+  ctx.filter = `blur(${Math.max(1.5, fontSize * 0.025)}px)`
+  const step = fontSize * lineGap
+  const top = height / 2 - (step * (lines.length - 1)) / 2
+  lines.forEach((line, i) => ctx.fillText(line, width / 2, top + i * step))
+  return canvas
 }
 
 // ---------- matrices (column-major, as WebGL wants them) ----------
@@ -236,6 +315,11 @@ in float vGroup;
 uniform vec3 uCamera;
 uniform float uReveal;
 uniform float uTime;
+uniform mat4 uModel;
+uniform sampler2D uPlaque;
+uniform vec4 uPlaqueBox;
+uniform vec3 uPlaquePlane;
+uniform vec2 uPlaqueTexel;
 out vec4 outColor;
 
 float hash(vec3 p) {
@@ -286,10 +370,43 @@ void main() {
 
   vec3 color;
   if (vGroup > 0.5) {
+    // The plaque: the name's mask read as a bump, tilting the normal at the
+    // letters' edges so they catch the light like raised lettering, and the
+    // letters themselves in gold.
+    float letters = 0.0;
+    vec2 puv = (vLocal.xy - uPlaqueBox.xy) / (uPlaqueBox.zw - uPlaqueBox.xy);
+    float planeZ = uPlaquePlane.x + uPlaquePlane.y * vLocal.y + uPlaquePlane.z * vLocal.x;
+    bool onPlaque = all(greaterThan(puv, vec2(0.0))) && all(lessThan(puv, vec2(1.0)))
+      && abs(vLocal.z - planeZ) < 0.004;
+    if (onPlaque) {
+      // The pressed-flat lettering leaves folded slivers whose own normals
+      // point every which way; the plaque is flat, so take its true normal.
+      // Only in the middle, though: towards the edge of the box it fades back
+      // to the mesh's own shading, so the box doesn't show as a square.
+      vec2 inset = min(puv, 1.0 - puv);
+      float hold = smoothstep(0.0, 0.065, inset.x) * smoothstep(0.0, 0.15, inset.y);
+      vec3 face = normalize(mat3(uModel) * vec3(-uPlaquePlane.z, -uPlaquePlane.y, 1.0));
+      n = normalize(mix(n, face, hold));
+      letters = smoothstep(0.35, 0.65, texture(uPlaque, puv).r);
+      float gx = texture(uPlaque, puv + vec2(uPlaqueTexel.x, 0.0)).r - texture(uPlaque, puv - vec2(uPlaqueTexel.x, 0.0)).r;
+      float gy = texture(uPlaque, puv + vec2(0.0, uPlaqueTexel.y)).r - texture(uPlaque, puv - vec2(0.0, uPlaqueTexel.y)).r;
+      vec3 tu = normalize(mat3(uModel) * vec3(1.0, 0.0, uPlaquePlane.z));
+      vec3 tv = normalize(mat3(uModel) * vec3(0.0, 1.0, uPlaquePlane.y));
+      n = normalize(n - (tu * gx + tv * gy) * 1.6);
+      r = reflect(-v, n);
+      facing = max(dot(n, v), 0.0);
+      fresnel = pow(1.0 - facing, 5.0);
+    }
     // Glossy black base: a little diffuse, a lot of clear-coat reflection.
     float diffuse = max(dot(n, normalize(KEY)), 0.0);
     vec3 f = vec3(0.04) + 0.96 * fresnel;
     color = vec3(0.015, 0.014, 0.02) * (0.3 + diffuse) + environment(r) * f * 0.9;
+    if (letters > 0.0) {
+      vec3 gold = vec3(1.0, 0.74, 0.32);
+      vec3 gf = gold + (vec3(1.0) - gold) * fresnel;
+      vec3 lettering = environment(r) * gf + gold * 0.12;
+      color = mix(color, lettering, letters);
+    }
   } else {
     vec3 gold = vec3(1.0, 0.74, 0.32);
     vec3 f = gold + (vec3(1.0) - gold) * fresnel;
@@ -329,13 +446,16 @@ const clamp01 = (t) => Math.min(1, Math.max(0, t))
 /** How long the statue takes to build itself, in ms. */
 const REVEAL_MS = 5200
 
+/** How long the statue takes to build itself, for anything timed to it. */
+export const TROPHY_BUILD_MS = REVEAL_MS
+
 /**
  * Sets the trophy up on `canvas`, with sparks and embers on `fxCanvas`.
  * Returns null when WebGL2 isn't available, so the caller can fall back.
  *
  * @returns {{ play(): Promise<void>, showNow(): void, destroy(): void } | null}
  */
-export function createTrophyScene(canvas, fxCanvas, mesh) {
+export function createTrophyScene(canvas, fxCanvas, mesh, { plaqueName = '' } = {}) {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true })
   if (!gl) return null
   const fx = fxCanvas.getContext('2d')
@@ -376,7 +496,29 @@ export function createTrophyScene(canvas, fxCanvas, mesh) {
     camera: uniform('uCamera'),
     reveal: uniform('uReveal'),
     time: uniform('uTime'),
+    plaque: uniform('uPlaque'),
+    plaqueBox: uniform('uPlaqueBox'),
+    plaquePlane: uniform('uPlaquePlane'),
+    plaqueTexel: uniform('uPlaqueTexel'),
   }
+
+  // The name on the plaque.
+  const plaqueImage = plaqueTexture(plaqueName, mesh.plaque.aspect)
+  const plaqueTex = gl.createTexture()
+  gl.bindTexture(gl.TEXTURE_2D, plaqueTex)
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, plaqueImage)
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+  gl.generateMipmap(gl.TEXTURE_2D)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+  gl.useProgram(program)
+  gl.uniform1i(u.plaque, 0)
+  gl.uniform4fv(u.plaqueBox, mesh.plaque.box)
+  gl.uniform3fv(u.plaquePlane, mesh.plaque.plane)
+  gl.uniform2f(u.plaqueTexel, 1.5 / plaqueImage.width, 1.5 / plaqueImage.height)
 
   // ---------- state ----------
   let width = 0
@@ -457,9 +599,9 @@ export function createTrophyScene(canvas, fxCanvas, mesh) {
     const aspect = width / Math.max(1, height)
     const fit = aspect < 1 ? Math.min(1.9, 1 / aspect) * 0.95 : 1
     const eye = [0, 0.7 + bob + (1 - intro) * 0.35, distance * Math.max(1, fit)]
-    // Looking lower on a phone lifts the statue, leaving room for the
-    // finalists underneath it.
-    const target = [0, aspect < 1 ? 0.36 : 0.56, 0]
+    // A little lower on a phone, which lifts the statue clear of the
+    // caption along the bottom.
+    const target = [0, aspect < 1 ? 0.48 : 0.56, 0]
     return { eye, view: lookAt(eye, target, [0, 1, 0]) }
   }
 
@@ -510,6 +652,8 @@ export function createTrophyScene(canvas, fxCanvas, mesh) {
     gl.uniform3fv(u.camera, eye)
     gl.uniform1f(u.reveal, reveal)
     gl.uniform1f(u.time, t)
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D, plaqueTex)
     gl.bindVertexArray(vao)
     gl.drawElements(gl.TRIANGLES, mesh.index.length, gl.UNSIGNED_INT, 0)
     gl.bindVertexArray(null)
@@ -608,6 +752,7 @@ export function createTrophyScene(canvas, fxCanvas, mesh) {
       canvas.removeEventListener('pointercancel', onUp)
       for (const buffer of buffers) gl.deleteBuffer(buffer)
       gl.deleteVertexArray(vao)
+      gl.deleteTexture(plaqueTex)
       gl.deleteProgram(program)
     },
   }

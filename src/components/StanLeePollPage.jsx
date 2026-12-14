@@ -132,6 +132,16 @@ export default function StanLeePollPage() {
         )}
 
         {poll && <p className="page-foot">{voteCountLabel(poll.voteCount)}</p>}
+
+        {/* Temporary: a way in to the announcement screen while it's being
+            built. Only in `npm run dev`, so it never ships to the league. */}
+        {import.meta.env.DEV && (
+          <p className="sl-preview">
+            <a className="pp-clear" href="#/stan-lee-reveal">
+              Preview the announcement
+            </a>
+          </p>
+        )}
       </div>
     </div>
   )
