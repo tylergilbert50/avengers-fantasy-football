@@ -12,9 +12,9 @@ import './StanLeePollPage.css'
 import './StanLeeRevealPage.css'
 
 /**
- * Everyone who got a vote, most votes first. This is the count as of
- * 2026-12-14 with voting still open: once it closes, replace it with the final
- * count from the database (the query is in docs/poll.md).
+ * Everyone who got a vote, most votes first: the final 2026 count, taken from
+ * the database after voting closed (9 votes: Josh 6, Danny 2, Andrew 1). The
+ * query for a future season is in docs/poll.md.
  *
  * The managers dissolve from the bottom of this list up, and the top two are
  * the finalists left standing. Anyone in the league who isn't listed got no

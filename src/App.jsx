@@ -79,12 +79,11 @@ const BURST_POINTS =
   '120.0,5.0 134.0,25.6 149.9,12.5 155.2,31.2 184.1,13.8 176.7,37.2 201.8,31.5 190.0,49.2 223.7,45.9 197.0,62.6 221.6,66.0 203.7,76.5 238.5,85.5 197.6,90.6 220.6,103.2 185.7,102.7 199.3,117.2 172.9,114.8 183.5,135.7 151.7,121.2 150.8,139.5 129.0,123.6 120.0,145.0 105.6,125.6 91.1,135.4 83.9,120.0 55.9,136.2 66.1,111.0 38.2,118.5 48.2,101.5 14.2,104.7 41.0,87.7 15.1,84.3 40.4,73.5 7.2,65.0 40.4,59.0 20.4,47.1 52.7,46.6 29.5,26.9 69.7,37.1 63.9,21.4 87.5,27.6 88.5,9.2 110.8,25.2'
 
 /**
- * Whether the Stan Lee results are live. Only in `npm run dev` for now: the
- * results page is dev-only (see VIEWS below), so until it goes live the burst
- * keeps opening the poll everywhere else. Going live is this line and the
- * one by VIEWS.
+ * Whether the Stan Lee results are live: the burst reads RESULTS and opens
+ * them, and the results page exists (see VIEWS below). Set to false to go back
+ * to the poll.
  */
-const STAN_LEE_RESULTS_LIVE = import.meta.env.DEV
+const STAN_LEE_RESULTS_LIVE = true
 
 const STAN_LEE_BURST = STAN_LEE_RESULTS_LIVE
   ? { id: 'stan-lee-reveal', label: 'Stan Lee Award Results', to: 'stan-lee-reveal', line: 'RESULTS' }
@@ -406,9 +405,8 @@ function ComicBook({ onOpen, coverTurned }) {
  */
 const VIEWS = new Set(['standings', 'records', 'draft-history', 'champions', 'managers-poll', 'schedule', 'history-sheet', 'managers', 'trade-history', 'waiver-history', 'stan-lee-poll'])
 
-// The Stan Lee Award results are still being built, and the vote isn't final —
-// so until STAN_LEE_RESULTS_LIVE says otherwise, the route doesn't exist
-// outside `npm run dev` and its address just lands on the comic.
+// The Stan Lee Award results page, while STAN_LEE_RESULTS_LIVE is on. Off, its
+// address just lands on the comic.
 if (STAN_LEE_RESULTS_LIVE) VIEWS.add('stan-lee-reveal')
 
 /**
