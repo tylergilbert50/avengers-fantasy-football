@@ -71,14 +71,23 @@ const PANELS = [
 
 /**
  * The comic burst that pops out of the page's top-right corner and opens the
- * Stan Lee Award poll. Drawn in SVG — a jagged white balloon with a heavy ink
+ * Stan Lee Award results (or, where they aren't live yet, the poll). Drawn in SVG — a jagged white balloon with a heavy ink
  * outline and a scatter of halftone dots — so it scales with the page and needs
  * no artwork of its own.
  */
 const BURST_POINTS =
   '120.0,5.0 134.0,25.6 149.9,12.5 155.2,31.2 184.1,13.8 176.7,37.2 201.8,31.5 190.0,49.2 223.7,45.9 197.0,62.6 221.6,66.0 203.7,76.5 238.5,85.5 197.6,90.6 220.6,103.2 185.7,102.7 199.3,117.2 172.9,114.8 183.5,135.7 151.7,121.2 150.8,139.5 129.0,123.6 120.0,145.0 105.6,125.6 91.1,135.4 83.9,120.0 55.9,136.2 66.1,111.0 38.2,118.5 48.2,101.5 14.2,104.7 41.0,87.7 15.1,84.3 40.4,73.5 7.2,65.0 40.4,59.0 20.4,47.1 52.7,46.6 29.5,26.9 69.7,37.1 63.9,21.4 87.5,27.6 88.5,9.2 110.8,25.2'
 
-const STAN_LEE_BURST = { id: 'stan-lee-poll', label: 'Stan Lee Award Poll', to: 'stan-lee-poll' }
+/**
+ * Whether the Stan Lee results are live: the burst reads RESULTS and opens
+ * them, and the results page exists (see VIEWS below). Set to false to go back
+ * to the poll.
+ */
+const STAN_LEE_RESULTS_LIVE = true
+
+const STAN_LEE_BURST = STAN_LEE_RESULTS_LIVE
+  ? { id: 'stan-lee-reveal', label: 'Stan Lee Award Results', to: 'stan-lee-reveal', line: 'RESULTS' }
+  : { id: 'stan-lee-poll', label: 'Stan Lee Award Poll', to: 'stan-lee-poll', line: 'AWARD POLL' }
 
 function StanLeeBurst() {
   return (
@@ -113,7 +122,7 @@ function StanLeeBurst() {
 
       <text className="burst-text" x="120" y="66" textAnchor="middle">
         <tspan className="burst-text-big" x="120">STAN LEE</tspan>
-        <tspan className="burst-text-small" x="120" dy="27">AWARD POLL</tspan>
+        <tspan className="burst-text-small" x="120" dy="27">{STAN_LEE_BURST.line}</tspan>
       </text>
     </svg>
   )
@@ -396,10 +405,9 @@ function ComicBook({ onOpen, coverTurned }) {
  */
 const VIEWS = new Set(['standings', 'records', 'draft-history', 'champions', 'managers-poll', 'schedule', 'history-sheet', 'managers', 'trade-history', 'waiver-history', 'stan-lee-poll'])
 
-// The Stan Lee Award announcement is still being built, and its finalists are
-// placeholders — so outside `npm run dev` the route doesn't exist and its
+// The Stan Lee Award results page, while STAN_LEE_RESULTS_LIVE is on. Off, its
 // address just lands on the comic.
-if (import.meta.env.DEV) VIEWS.add('stan-lee-reveal')
+if (STAN_LEE_RESULTS_LIVE) VIEWS.add('stan-lee-reveal')
 
 /**
  * The views that carry something with them.

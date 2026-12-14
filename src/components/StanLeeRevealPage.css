@@ -3,6 +3,68 @@
    src/lib/dust.js to make the dust — change one, change the other, or the
    dust won't match the card. */
 
+/* Before the reveal: one button, dead centre of the screen. */
+.rv-start {
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+}
+
+.rv-reveal {
+  max-width: 100%;
+  padding: 0.9rem clamp(1.2rem, 6vw, 3.2rem);
+  font-size: clamp(1.5rem, 7vw, 2.2rem);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.rv-reveal:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* After SHOW RESULTS: the wall, centred on the screen. */
+.rv-stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  box-sizing: border-box;
+}
+
+/* The cross fade after SHOW RESULTS: the wall comes up as the button goes.
+   The length is set from StanLeeRevealPage.jsx, which waits for it. */
+.rv-wall {
+  animation: rv-fade-in var(--crossfade, 3000ms) ease-in-out both;
+}
+
+.rv-start-out {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  animation: rv-fade-out var(--crossfade, 3000ms) ease-in-out both;
+}
+
+/* The fading copy is a span, not a button: give it a button's line height so
+   it lines up exactly with the one that was clicked. */
+.rv-start-out .rv-reveal {
+  display: inline-block;
+  line-height: normal;
+}
+
+@keyframes rv-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes rv-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; visibility: hidden; }
+}
+
 .rv-wall {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -64,28 +126,6 @@
   white-space: nowrap;
 }
 
-/* The dashed outline left where a snapped manager's portrait was. Sized like
-   .rv-face and sitting in the same spot; it fades in after the dust has
-   mostly cleared. */
-.rv-ghost {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 100%;
-  max-width: 9rem;
-  aspect-ratio: 1;
-  border: 3px dashed rgba(255, 255, 255, 0.35);
-  border-radius: 50%;
-  translate: -50% 0;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.rv-slot.is-dusted .rv-ghost {
-  opacity: 1;
-  transition: opacity 900ms ease 2000ms;
-}
-
 .rv-actions {
   display: flex;
   flex-direction: column;
@@ -93,11 +133,6 @@
   gap: 1rem;
   min-height: 4rem;
   margin-top: 2.5rem;
-}
-
-.rv-snap {
-  padding: 0.7rem 2.4rem;
-  font-size: 1.4rem;
 }
 
 .rv-remain {
@@ -123,30 +158,58 @@
   }
 }
 
+/* Phones: the whole wall on one screen, no scrolling. Three across, four
+   rows, and the portraits sized from the screen's height so the rows, the
+   line under them and the padding all fit (about 300px besides the faces). */
 @media (max-width: 560px) {
-  .rv-wall {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 1.5rem 0.9rem;
+  .rv-stage {
+    padding-top: 1rem;
+    padding-bottom: 1rem;
   }
 
-  .rv-face,
-  .rv-ghost {
-    max-width: 7.5rem;
+  .rv-wall {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem 0.75rem;
+  }
+
+  .rv-card {
+    gap: 0.5rem;
+  }
+
+  /* A lone manager on the last row sits in the middle, not the corner. */
+  .rv-slot:last-child:nth-child(3n + 1) {
+    grid-column: 2;
   }
 
   .rv-face {
+    max-width: min(7rem, calc((100svh - 300px) / 4));
+    border-width: 3px;
     box-shadow: 0 0 0 3px var(--gold), 4px 4px 0 3px rgba(0, 0, 0, 0.35);
   }
 
   .rv-name {
-    padding: 0.3rem 0.8rem;
-    font-size: 0.95rem;
+    padding: 0.25rem 0.7rem;
+    border-width: 2px;
+    font-size: 0.85rem;
+  }
+
+  .rv-actions {
+    min-height: 3rem;
+    margin-top: 1rem;
+  }
+
+  .rv-remain {
+    font-size: 1.6rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rv-slot.is-dusted .rv-ghost {
-    transition: none;
+  .rv-wall {
+    animation: none;
+  }
+
+  .rv-start-out {
+    display: none;
   }
 
   .rv-remain {

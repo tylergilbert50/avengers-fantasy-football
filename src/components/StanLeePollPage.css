@@ -16,3 +16,14 @@
   font-family: inherit;
   font-size: 1.1rem;
 }
+
+/* The dev-only link to the announcement screen, styled as a button. */
+.sl-preview {
+  margin: 1.5rem 0 0;
+  text-align: center;
+}
+
+.sl-preview .pp-clear {
+  display: inline-block;
+  text-decoration: none;
+}

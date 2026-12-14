@@ -24,7 +24,7 @@
 const SAMPLE = 3
 
 /** How long the left-to-right sweep across a card takes, in ms. */
-const SWEEP_MS = 1100
+const SWEEP_MS = 1700
 
 /** Random extra delay per particle, so the edge of the sweep is ragged. */
 const SCATTER_MS = 450
@@ -40,8 +40,10 @@ function dustLayer() {
   Object.assign(canvas.style, {
     position: 'fixed',
     inset: '0',
-    width: '100vw',
-    height: '100vh',
+    // The visible screen, not 100vw/100vh: on a phone 100vh is taller than
+    // what's showing whenever the browser's bars are out.
+    width: '100%',
+    height: '100%',
     pointerEvents: 'none',
     zIndex: '50',
   })
