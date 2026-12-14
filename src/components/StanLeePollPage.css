@@ -1,0 +1,18 @@
+/* The Stan Lee Award poll. Borrows the managers' poll's ballot styles from
+   PollPage.css and swaps the orange for the cyan of the burst bubble on the
+   comic page that opens it. */
+
+.page-shell.is-stan-lee {
+  --accent-deep: #021c24;
+  --accent-mid: #06495a;
+  --accent-hi: #0a6c84;
+  --gold: #ffcb2b;
+  --sub-tint: #d4f3fb;
+  --foot-tint: #c3e9f2;
+}
+
+/* A single pick, so the filled slot holds a star rather than a number. */
+.is-stan-lee .pp-slot.is-filled {
+  font-family: inherit;
+  font-size: 1.1rem;
+}

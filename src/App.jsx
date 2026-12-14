@@ -17,6 +17,8 @@ import ManagersPage from './components/ManagersPage.jsx'
 import ManagerPage from './components/ManagerPage.jsx'
 import TradesPage from './components/TradesPage.jsx'
 import WaiversPage from './components/WaiversPage.jsx'
+import StanLeePollPage from './components/StanLeePollPage.jsx'
+import StanLeeRevealPage from './components/StanLeeRevealPage.jsx'
 import './App.css'
 
 import championsImg from './assets/panel-champions.webp'
@@ -68,6 +70,56 @@ const PANELS = [
 ]
 
 /**
+ * The comic burst that pops out of the page's top-right corner and opens the
+ * Stan Lee Award poll. Drawn in SVG — a jagged white balloon with a heavy ink
+ * outline and a scatter of halftone dots — so it scales with the page and needs
+ * no artwork of its own.
+ */
+const BURST_POINTS =
+  '120.0,5.0 134.0,25.6 149.9,12.5 155.2,31.2 184.1,13.8 176.7,37.2 201.8,31.5 190.0,49.2 223.7,45.9 197.0,62.6 221.6,66.0 203.7,76.5 238.5,85.5 197.6,90.6 220.6,103.2 185.7,102.7 199.3,117.2 172.9,114.8 183.5,135.7 151.7,121.2 150.8,139.5 129.0,123.6 120.0,145.0 105.6,125.6 91.1,135.4 83.9,120.0 55.9,136.2 66.1,111.0 38.2,118.5 48.2,101.5 14.2,104.7 41.0,87.7 15.1,84.3 40.4,73.5 7.2,65.0 40.4,59.0 20.4,47.1 52.7,46.6 29.5,26.9 69.7,37.1 63.9,21.4 87.5,27.6 88.5,9.2 110.8,25.2'
+
+const STAN_LEE_BURST = { id: 'stan-lee-poll', label: 'Stan Lee Award Poll', to: 'stan-lee-poll' }
+
+function StanLeeBurst() {
+  return (
+    <svg className="burst-art" viewBox="0 0 240 150" aria-hidden="true">
+      <defs>
+        <pattern id="burst-dots" width="7" height="7" patternUnits="userSpaceOnUse">
+          <circle cx="3.5" cy="3.5" r="1.1" fill="#d9c9a8" />
+        </pattern>
+        <radialGradient id="burst-fade" cx="50%" cy="45%" r="60%">
+          <stop offset="45%" stopColor="#000" />
+          <stop offset="100%" stopColor="#fff" />
+        </radialGradient>
+        <mask id="burst-dot-mask">
+          <rect width="240" height="150" fill="url(#burst-fade)" />
+        </mask>
+        <clipPath id="burst-clip">
+          <polygon points={BURST_POINTS} />
+        </clipPath>
+      </defs>
+
+      {/* The drop of shadow under the balloon, then the balloon itself. */}
+      <polygon points={BURST_POINTS} transform="translate(5 6)" fill="#0b0b0b" opacity="0.55" />
+      <polygon className="burst-hit" points={BURST_POINTS} fill="#fffdf6" stroke="#0b0b0b" strokeWidth="6" strokeLinejoin="miter" />
+
+      {/* Halftone dots, heavier toward the rim like a printed balloon, and the
+          warm shading along the bottom edge. */}
+      <g clipPath="url(#burst-clip)">
+        <rect width="240" height="150" fill="url(#burst-dots)" mask="url(#burst-dot-mask)" />
+        <polygon points={BURST_POINTS} transform="translate(0 -8)" fill="none" stroke="#e3d3b0" strokeWidth="9" opacity="0.8" />
+      </g>
+      <polygon points={BURST_POINTS} fill="none" stroke="#0b0b0b" strokeWidth="5" strokeLinejoin="miter" />
+
+      <text className="burst-text" x="120" y="66" textAnchor="middle">
+        <tspan className="burst-text-big" x="120">STAN LEE</tspan>
+        <tspan className="burst-text-small" x="120" dy="27">AWARD POLL</tspan>
+      </text>
+    </svg>
+  )
+}
+
+/**
  * How far through the turn the panels come alive. The cover has cleared the
  * page by here and all that is left is it drifting off, so the page is fully
  * readable — but it is late enough that nothing can be pressed before the cover
@@ -90,6 +142,10 @@ function ComicBook({ onOpen, coverTurned }) {
   // without this they can be clicked, and tabbed to, straight through it.
   // Arriving with the cover already turned starts them live.
   const [pageLive, setPageLive] = useState(coverTurned)
+
+  // Later than pageLive: the cover has finished drifting off entirely. The
+  // Stan Lee burst waits for this so it never appears on top of the cover.
+  const [coverGone, setCoverGone] = useState(coverTurned)
 
   // Opening a panel is driven off the pointer rather than left to `click`
   // alone — see src/lib/tap.js for why a touch screen can decline to produce
@@ -160,6 +216,7 @@ function ComicBook({ onOpen, coverTurned }) {
       const progress = readProgress()
       stage.style.setProperty('--p', progress.toFixed(4))
       stage.classList.toggle('is-done', progress > 0.995)
+      setCoverGone(progress > 0.995)
       // Cheap to call every frame: React drops the update when the value is
       // unchanged, so this only re-renders on the one frame it flips.
       setPageLive(progress > PAGE_LIVE_AT)
@@ -282,6 +339,34 @@ function ComicBook({ onOpen, coverTurned }) {
               <div className="cover-shade" />
             </div>
           )}
+
+          {/* Straddles the page's top-right corner, half on the comic and half
+              off it — so it lives on the book rather than inside the sheet,
+              whose overflow would clip it. It isn't rendered at all until the
+              cover is completely gone, so it can never show on the cover or
+              ride over it mid-turn; mounting is what plays the pop. */}
+          {coverGone && (
+            <button
+              type="button"
+              className={`burst is-live${pressed === STAN_LEE_BURST.id ? ' is-pressed' : ''}`}
+              onPointerDown={(event) => {
+                setPressed(STAN_LEE_BURST.id)
+                tap.pointerDown(event)
+              }}
+              onPointerUp={(event) => {
+                event.currentTarget.blur()
+                tap.pointerUp(event, STAN_LEE_BURST)
+              }}
+              onPointerCancel={(event) => {
+                setPressed(null)
+                tap.pointerCancel(event)
+              }}
+              onClick={() => tap.click(STAN_LEE_BURST)}
+            >
+              <StanLeeBurst />
+              <span className="sr-only">{STAN_LEE_BURST.label}</span>
+            </button>
+          )}
         </div>
 
         {!coverTurned && <canvas className="curl-canvas" ref={canvasRef} aria-hidden="true" />}
@@ -309,7 +394,12 @@ function ComicBook({ onOpen, coverTurned }) {
  * through history so the browser's back button leaves a standings page the same
  * way the on-page button does.
  */
-const VIEWS = new Set(['standings', 'records', 'draft-history', 'champions', 'managers-poll', 'schedule', 'history-sheet', 'managers', 'trade-history', 'waiver-history'])
+const VIEWS = new Set(['standings', 'records', 'draft-history', 'champions', 'managers-poll', 'schedule', 'history-sheet', 'managers', 'trade-history', 'waiver-history', 'stan-lee-poll'])
+
+// The Stan Lee Award announcement is still being built, and its finalists are
+// placeholders — so outside `npm run dev` the route doesn't exist and its
+// address just lands on the comic.
+if (import.meta.env.DEV) VIEWS.add('stan-lee-reveal')
 
 /**
  * The views that carry something with them.
@@ -406,6 +496,14 @@ function App() {
 
   if (view === 'managers-poll') {
     return <PollPage />
+  }
+
+  if (view === 'stan-lee-poll') {
+    return <StanLeePollPage />
+  }
+
+  if (view === 'stan-lee-reveal') {
+    return <StanLeeRevealPage />
   }
 
   if (view === 'schedule') {

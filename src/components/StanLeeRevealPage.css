@@ -1,0 +1,155 @@
+/* The Stan Lee Award announcement: the managers' wall, snapped down to two.
+   The card pieces here (.rv-face, .rv-name) are also drawn by hand in
+   src/lib/dust.js to make the dust — change one, change the other, or the
+   dust won't match the card. */
+
+.rv-wall {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rv-slot {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.rv-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+}
+
+.rv-face {
+  display: block;
+  width: 100%;
+  max-width: 9rem;
+  aspect-ratio: 1;
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+  background: #000;
+  box-shadow: 0 0 0 4px var(--gold), 5px 5px 0 4px rgba(0, 0, 0, 0.35);
+  object-fit: cover;
+}
+
+.rv-face-empty {
+  display: grid;
+  place-items: center;
+  color: var(--gold);
+  font-family: var(--display);
+  font-size: 2rem;
+  letter-spacing: 0.04em;
+}
+
+.rv-name {
+  padding: 0.35rem 1.1rem;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 1.05rem;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: center;
+  box-shadow: 3px 3px 0 var(--ink);
+  white-space: nowrap;
+}
+
+/* The dashed outline left where a snapped manager's portrait was. Sized like
+   .rv-face and sitting in the same spot; it fades in after the dust has
+   mostly cleared. */
+.rv-ghost {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 100%;
+  max-width: 9rem;
+  aspect-ratio: 1;
+  border: 3px dashed rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  translate: -50% 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rv-slot.is-dusted .rv-ghost {
+  opacity: 1;
+  transition: opacity 900ms ease 2000ms;
+}
+
+.rv-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  min-height: 4rem;
+  margin-top: 2.5rem;
+}
+
+.rv-snap {
+  padding: 0.7rem 2.4rem;
+  font-size: 1.4rem;
+}
+
+.rv-remain {
+  margin: 0;
+  color: var(--gold);
+  font-family: var(--display);
+  font-size: 2rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-shadow: 3px 3px 0 var(--ink);
+  animation: rv-in 600ms ease-out both;
+}
+
+@keyframes rv-in {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (max-width: 860px) {
+  .rv-wall {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.75rem 1rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .rv-wall {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem 0.9rem;
+  }
+
+  .rv-face,
+  .rv-ghost {
+    max-width: 7.5rem;
+  }
+
+  .rv-face {
+    box-shadow: 0 0 0 3px var(--gold), 4px 4px 0 3px rgba(0, 0, 0, 0.35);
+  }
+
+  .rv-name {
+    padding: 0.3rem 0.8rem;
+    font-size: 0.95rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rv-slot.is-dusted .rv-ghost {
+    transition: none;
+  }
+
+  .rv-remain {
+    animation: none;
+  }
+}

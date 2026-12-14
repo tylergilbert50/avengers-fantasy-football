@@ -16,6 +16,7 @@ import { buildChampions } from './champions.js'
 import { normalizeDraft } from './draft.js'
 import { HISTORY_VIEWS, loadLeague, memoized, resolveSeason } from './season.js'
 import { handlePoll, handlePollVote } from '../poll/handlers.js'
+import { handleAwardPoll, handleAwardVote } from '../poll/award.js'
 import archive from '../history/archive.js'
 import { mergeHistory, seasonFinishes } from '../history/merge.js'
 import { bestWeeks, playedWeeks, seasonsToFetch, weekEntries } from '../history/players.js'
@@ -29,6 +30,7 @@ export { clearEspnCache } from './season.js'
 // Re-exported so every adapter can keep importing its handler from one place,
 // the way the Netlify functions do.
 export { handlePoll, handlePollVote } from '../poll/handlers.js'
+export { handleAwardPoll, handleAwardVote } from '../poll/award.js'
 
 /** How long the CDN may serve a cached copy. Scores move slowly enough. */
 export const CACHE_SECONDS = 300
@@ -581,6 +583,8 @@ export const ROUTES = Object.freeze({
   '/api/waivers': handleWaivers,
   '/api/poll': handlePoll,
   '/api/poll/vote': handlePollVote,
+  '/api/stan-lee': handleAwardPoll,
+  '/api/stan-lee/vote': handleAwardVote,
 })
 
 /**
