@@ -319,14 +319,19 @@
 
 .burst {
   position: absolute;
-  top: 0;
-  right: 0;
   z-index: 3;
   width: 40%;
-  /* Centred on the corner. The separate translate property keeps this out of
-     the transform the pop animation drives. */
-  translate: 50% -50%;
   aspect-ratio: 240 / 150;
+  /* Centred on the corner: pushed right by half its width and up by half its
+     height. Done with offsets rather than `translate`, which the production
+     CSS minifier drops from this rule (it sits beside `transform`), and kept
+     out of `transform` because the pop animation drives that. Every
+     percentage here is of the book's width — `right` naturally, and
+     `margin-top` because vertical margins resolve against width — so the
+     height is 40% × 150/240 = 25%, and half of it is 12.5%. */
+  top: 0;
+  right: -20%;
+  margin-top: -12.5%;
   padding: 0;
   border: none;
   background: none;
@@ -341,10 +346,9 @@
   pointer-events: none;
 }
 
+/* Pops in once and then holds still — `both` keeps it at the last frame. */
 .burst.is-live {
-  animation:
-    burst-pop 520ms cubic-bezier(0.2, 1.6, 0.45, 1) 120ms both,
-    burst-throb 2.6s ease-in-out 1.2s infinite;
+  animation: burst-pop 520ms cubic-bezier(0.2, 1.6, 0.45, 1) 120ms both;
 }
 
 .burst-art {
@@ -403,11 +407,6 @@
   to { transform: scale(1) rotate(32deg); }
 }
 
-@keyframes burst-throb {
-  0%, 100% { transform: scale(1) rotate(32deg); }
-  50% { transform: scale(1.045) rotate(34deg); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .burst,
   .burst.is-live {
@@ -448,7 +447,10 @@
      for it to be bigger. */
   .burst {
     width: 38%;
-    translate: 34% -50%;
+    /* 34% of its width off the right edge (0.34 × 38%), half its height
+       (38% × 150/240 ÷ 2) above the top. */
+    right: -12.92%;
+    margin-top: -11.875%;
   }
 
   .book {
